@@ -61,15 +61,16 @@
 	/* PC1 */  GPIO_ADC123_INP11
 
 /* Define Channel numbers must match above GPIO pins */
-#define ADC_BATTERY_VOLTAGE_CHANNEL       14 /* PA2 BATT_VOLT_SENS */
-#define ADC_BATTERY_CURRENT_CHANNEL       15 /* PA3 BATT_CURRENT_SENS */
+/* Battery voltage/current come from the INA228 digital power monitor,
+ * not the analog BATT_VOLT_SENS/BATT_CURRENT_SENS pins. See
+ * BOARD_NUMBER_DIGITAL_BRICKS below. */
+//#define ADC_BATTERY_VOLTAGE_CHANNEL     14 /* PA2 BATT_VOLT_SENS */
+//#define ADC_BATTERY_CURRENT_CHANNEL     15 /* PA3 BATT_CURRENT_SENS */
 #define ADC_SCALED_V5_CHANNEL             18 /* PA4 VDD_5V_SENS */
 #define ADC_RC_RSSI_CHANNEL               11 /* PC1 */
 
 #define ADC_CHANNELS \
-	((1 << ADC_BATTERY_VOLTAGE_CHANNEL)       | \
-	 (1 << ADC_BATTERY_CURRENT_CHANNEL)       | \
-	 (1 << ADC_SCALED_V5_CHANNEL)             | \
+	((1 << ADC_SCALED_V5_CHANNEL)             | \
 	 (1 << ADC_RC_RSSI_CHANNEL))
 
 /* HW has to large of R termination on ADC todo:change when HW value is chosen */
@@ -90,6 +91,7 @@
 
 #define GPIO_VDD_BRICK1_VALID           GPIO_POWER_IN_A /* Brick 1 Is Chosen */
 #define BOARD_NUMBER_BRICKS             1
+#define BOARD_NUMBER_DIGITAL_BRICKS     1
 
 #define GPIO_VDD_3V3_SPEKTRUM_POWER_EN  /* PE4  */ (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_CLEAR|GPIO_PORTE|GPIO_PIN4)
 

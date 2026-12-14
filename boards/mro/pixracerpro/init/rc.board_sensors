@@ -22,3 +22,7 @@ icm20948 -s -b 1 -R 8 -M start
 
 # Interal DPS310 (barometer)
 dps310 -s -b 2 start
+
+# External INA228 power monitor (I2C bus 1, addr 0x45) - digital battery
+# voltage/current source for this board (see BOARD_NUMBER_DIGITAL_BRICKS).
+ina228 start -X -b 1 -a 69
