@@ -155,6 +155,38 @@ parameters:
       min: 0
       max: 32
       reboot_required: true
+    GPS_UBX_CFG_MIN:
+      description:
+        short: u-blox minimal configuration (leave receiver settings alone)
+        long: |-
+          Restrict what the driver writes to the receiver to the UART1 port it talks on.
+
+          PX4 normally configures the whole receiver on every boot: measurement rate,
+          navigation settings, GNSS constellations and signal bands, SBAS, odometer,
+          jamming monitor and the USB port. This parameter keeps PX4 off all of that, for
+          a receiver that is configured externally (u-center, or a setup script) and whose
+          configuration must be preserved.
+
+          With this enabled the driver only writes the UART1 port it talks on: the line
+          settings, the UART1 baudrate, the UBX in/output protocol (with NMEA off), and
+          the UART1 message output rates it needs to read. Nothing else is touched - in
+          particular the USB port is left completely alone, so a companion computer
+          connected over USB keeps its own message configuration and can feed RTCM or
+          SPARTN corrections in over USB.
+
+          Note: the receiver must already be configured to produce a usable navigation
+          solution, because PX4 no longer configures one. GPS_UBX_RATE, GPS_UBX_DYNMODEL,
+          GPS_UBX_MIN_CNO, GPS_UBX_MIN_ELEV, GPS_UBX_DGNSS_TO, GPS_UBX_JAM_DET,
+          GPS_UBX_CFG_INTF and GPS_1_GNSS / GPS_2_GNSS all have no effect. No RTCM3X or
+          SPARTN input is enabled on UART1 either, so corrections injected by PX4 over
+          the UART will be ignored by the receiver.
+
+          Note: this defaults to enabled in this build, which is a change from upstream
+          PX4, where the driver configures the whole receiver. Set it to 0 to get the
+          upstream behaviour back.
+      type: boolean
+      default: 1
+      reboot_required: true
     GPS_UBX_PPK:
       description:
         short: Enable MSM7 message output for PPK workflow

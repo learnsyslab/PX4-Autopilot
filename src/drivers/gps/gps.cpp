@@ -1102,6 +1102,15 @@ GPS::run()
 
 		gpsConfig.cfg_wipe = static_cast<bool>(gps_cfg_wipe) && !_cfg_wiped;
 
+		int32_t gps_ubx_cfg_min = 0;
+		handle = param_find("GPS_UBX_CFG_MIN");
+
+		if (handle != PARAM_INVALID) {
+			param_get(handle, &gps_ubx_cfg_min);
+		}
+
+		gpsConfig.cfg_minimal = static_cast<bool>(gps_ubx_cfg_min);
+
 		if (_helper && _helper->configure(_baudrate, gpsConfig) == 0) {
 
 			/* reset report */
