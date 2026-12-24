@@ -191,6 +191,7 @@ private:
 
 	bool				_healthy{false};				///< flag to signal if the GPS is ok
 	bool				_cfg_wiped{false};				///< flag to signal if the config was already wiped
+	bool				_ubx_listen_only{false};			///< GPS_UBX_CFG_MIN = 2: never transmit to the u-blox receiver
 	bool				_mode_auto;					///< if true, auto-detect which GPS is attached
 
 	gps_driver_mode_t		_mode;						///< current mode
@@ -720,6 +721,12 @@ void GPS::injectRtcmFrames(gnss::Rtcm3Parser &parser, perf_counter_t injection_p
 
 bool GPS::injectData(const uint8_t *data, size_t len)
 {
+	if (_ubx_listen_only) {
+		// Never transmit to a listen-only receiver, corrections included: it gets them
+		// from whatever configures it. Report success so that the frame is dropped.
+		return true;
+	}
+
 	dumpGpsData(data, len, gps_dump_comm_mode_t::Full, true);
 
 	size_t written = 0;
@@ -1109,7 +1116,10 @@ GPS::run()
 			param_get(handle, &gps_ubx_cfg_min);
 		}
 
-		gpsConfig.cfg_minimal = static_cast<bool>(gps_ubx_cfg_min);
+		// 0 = configure the whole receiver, 1 = only the UART1 port, 2 = listen only
+		gpsConfig.cfg_minimal = (gps_ubx_cfg_min == 1);
+		gpsConfig.cfg_listen_only = (gps_ubx_cfg_min == 2);
+		_ubx_listen_only = gpsConfig.cfg_listen_only && (_mode == gps_driver_mode_t::UBX);
 
 		if (_helper && _helper->configure(_baudrate, gpsConfig) == 0) {
 
@@ -1276,7 +1286,12 @@ GPS::run()
 #endif
 		}
 
-		if (_mode_auto) {
+		if (_mode_auto && _ubx_listen_only) {
+			// Listen-only: stay on u-blox. The other drivers tried by the auto-detection
+			// would transmit their own configuration to the receiver.
+			px4_usleep(500000);
+
+		} else if (_mode_auto) {
 			switch (_mode) {
 			case gps_driver_mode_t::UBX:
 #ifndef CONSTRAINED_FLASH

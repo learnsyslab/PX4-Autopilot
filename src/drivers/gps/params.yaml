@@ -157,35 +157,51 @@ parameters:
       reboot_required: true
     GPS_UBX_CFG_MIN:
       description:
-        short: u-blox minimal configuration (leave receiver settings alone)
+        short: u-blox configuration scope (how much PX4 writes to the receiver)
         long: |-
-          Restrict what the driver writes to the receiver to the UART1 port it talks on.
+          Selects how much of the u-blox receiver the driver configures. Values 1 and 2
+          are for a receiver that is configured externally (u-center, or a setup script)
+          and whose configuration must be preserved.
 
-          PX4 normally configures the whole receiver on every boot: measurement rate,
-          navigation settings, GNSS constellations and signal bands, SBAS, odometer,
-          jamming monitor and the USB port. This parameter keeps PX4 off all of that, for
-          a receiver that is configured externally (u-center, or a setup script) and whose
-          configuration must be preserved.
+          0 - Full: PX4 configures the whole receiver on every boot, as upstream PX4
+          does: measurement rate, navigation settings, GNSS constellations and signal
+          bands, SBAS, odometer, jamming monitor and the USB port.
 
-          With this enabled the driver only writes the UART1 port it talks on: the line
+          1 - UART1 only: the driver only writes the UART1 port it talks on: the line
           settings, the UART1 baudrate, the UBX in/output protocol (with NMEA off), and
           the UART1 message output rates it needs to read. Nothing else is touched - in
           particular the USB port is left completely alone, so a companion computer
           connected over USB keeps its own message configuration and can feed RTCM or
           SPARTN corrections in over USB.
 
-          Note: the receiver must already be configured to produce a usable navigation
-          solution, because PX4 no longer configures one. GPS_UBX_RATE, GPS_UBX_DYNMODEL,
-          GPS_UBX_MIN_CNO, GPS_UBX_MIN_ELEV, GPS_UBX_DGNSS_TO, GPS_UBX_JAM_DET,
-          GPS_UBX_CFG_INTF and GPS_1_GNSS / GPS_2_GNSS all have no effect. No RTCM3X or
-          SPARTN input is enabled on UART1 either, so corrections injected by PX4 over
-          the UART will be ignored by the receiver.
+          2 - Listen only: the driver never transmits anything to the receiver. No
+          handshake, no configuration, no requests to disable unused messages, no reset,
+          and RTCM corrections are not injected either. It only parses what arrives, so a
+          one-way link is enough, for example a companion computer forwarding the UBX
+          stream of a receiver it owns. The receiver must output UBX-NAV-PVT on that link
+          by itself (plus NAV-DOP, NAV-STATUS, MON-RF and NAV-SAT as wanted). The
+          baudrate cannot be detected: set SER_GPS1_BAUD / SER_GPS2_BAUD, otherwise
+          115200 is used. The GPS protocol auto-detection stays on u-blox.
 
-          Note: this defaults to enabled in this build, which is a change from upstream
-          PX4, where the driver configures the whole receiver. Set it to 0 to get the
-          upstream behaviour back.
-      type: boolean
+          Note: with 1 and 2 the receiver must already be configured to produce a usable
+          navigation solution, because PX4 no longer configures one. GPS_UBX_RATE,
+          GPS_UBX_DYNMODEL, GPS_UBX_MIN_CNO, GPS_UBX_MIN_ELEV, GPS_UBX_DGNSS_TO,
+          GPS_UBX_JAM_DET, GPS_UBX_CFG_INTF and GPS_1_GNSS / GPS_2_GNSS all have no effect,
+          and GPS_UBX_MODE must stay on Normal. With 1, no RTCM3X or SPARTN input is
+          enabled on UART1 either, so corrections injected by PX4 over the UART will be
+          ignored by the receiver.
+
+          Note: this defaults to 1 in this build, which is a change from upstream PX4,
+          where the driver configures the whole receiver. Set it to 0 to get the upstream
+          behaviour back.
+      type: enum
+      values:
+        0: Full
+        1: UART1 only
+        2: Listen only
       default: 1
+      min: 0
+      max: 2
       reboot_required: true
     GPS_UBX_PPK:
       description:
