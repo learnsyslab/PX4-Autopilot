@@ -40,6 +40,7 @@
 #pragma once
 
 #include <px4_platform_common/px4_config.h>
+#include <px4_boardconfig.h>
 #include <nuttx/compiler.h>
 #include <stdint.h>
 #include <stm32_gpio.h>
@@ -60,18 +61,43 @@
 	/* PA4 */  GPIO_ADC12_INP18,  \
 	/* PC1 */  GPIO_ADC123_INP11
 
+/* Battery sensing is chosen by the build variant, through whether the INA228
+ * driver is part of the build:
+ *
+ *   mro_pixracerpro_default  CONFIG_DRIVERS_POWER_MONITOR_INA228=y
+ *       Digital: an external INA228 power monitor measures the battery. The
+ *       analog BATT_VOLT_SENS/BATT_CURRENT_SENS pins are not sampled.
+ *
+ *   mro_pixracerpro_analog   CONFIG_DRIVERS_POWER_MONITOR_INA228=n
+ *       Analog: a power module drives BATT_VOLT_SENS/BATT_CURRENT_SENS
+ *       (upstream behavior).
+ *
+ * The matching startup scripts are init/rc.board_variant_default and
+ * init/rc.board_variant_analog (CONFIG_BOARD_ADDITIONAL_INIT).
+ */
+#if defined(CONFIG_DRIVERS_POWER_MONITOR_INA228)
+#  define BOARD_BATTERY_DIGITAL           1
+#endif
+
 /* Define Channel numbers must match above GPIO pins */
-/* Battery voltage/current come from the INA228 digital power monitor,
- * not the analog BATT_VOLT_SENS/BATT_CURRENT_SENS pins. See
- * BOARD_NUMBER_DIGITAL_BRICKS below. */
-//#define ADC_BATTERY_VOLTAGE_CHANNEL     14 /* PA2 BATT_VOLT_SENS */
-//#define ADC_BATTERY_CURRENT_CHANNEL     15 /* PA3 BATT_CURRENT_SENS */
+#if !defined(BOARD_BATTERY_DIGITAL)
+#  define ADC_BATTERY_VOLTAGE_CHANNEL     14 /* PA2 BATT_VOLT_SENS */
+#  define ADC_BATTERY_CURRENT_CHANNEL     15 /* PA3 BATT_CURRENT_SENS */
+#endif
 #define ADC_SCALED_V5_CHANNEL             18 /* PA4 VDD_5V_SENS */
 #define ADC_RC_RSSI_CHANNEL               11 /* PC1 */
 
-#define ADC_CHANNELS \
+#if defined(BOARD_BATTERY_DIGITAL)
+#  define ADC_CHANNELS \
 	((1 << ADC_SCALED_V5_CHANNEL)             | \
 	 (1 << ADC_RC_RSSI_CHANNEL))
+#else
+#  define ADC_CHANNELS \
+	((1 << ADC_BATTERY_VOLTAGE_CHANNEL)       | \
+	 (1 << ADC_BATTERY_CURRENT_CHANNEL)       | \
+	 (1 << ADC_SCALED_V5_CHANNEL)             | \
+	 (1 << ADC_RC_RSSI_CHANNEL))
+#endif
 
 /* HW has to large of R termination on ADC todo:change when HW value is chosen */
 #define BOARD_ADC_OPEN_CIRCUIT_V     (5.6f)
@@ -91,7 +117,9 @@
 
 #define GPIO_VDD_BRICK1_VALID           GPIO_POWER_IN_A /* Brick 1 Is Chosen */
 #define BOARD_NUMBER_BRICKS             1
-#define BOARD_NUMBER_DIGITAL_BRICKS     1
+#if defined(BOARD_BATTERY_DIGITAL)
+#  define BOARD_NUMBER_DIGITAL_BRICKS   1
+#endif
 
 #define GPIO_VDD_3V3_SPEKTRUM_POWER_EN  /* PE4  */ (GPIO_OUTPUT|GPIO_PUSHPULL|GPIO_SPEED_2MHz|GPIO_OUTPUT_CLEAR|GPIO_PORTE|GPIO_PIN4)
 

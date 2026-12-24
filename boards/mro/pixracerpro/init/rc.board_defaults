@@ -5,8 +5,3 @@
 
 param set-default BAT1_V_DIV 10.1
 param set-default BAT1_A_PER_V 17
-
-# Battery 1 is measured by the INA228 digital power monitor (rc.board_sensors);
-# disable analog voltage monitoring explicitly (-2). Only the default changes:
-# a value already saved to the params file still takes precedence.
-param set-default BAT1_V_CHANNEL -2

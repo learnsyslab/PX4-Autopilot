@@ -1,0 +1,15 @@
+#!/bin/sh
+#
+# Build variant mro_pixracerpro_default: INA228 digital battery monitor
+#
+# Selected by CONFIG_BOARD_ADDITIONAL_INIT and run right after
+# rc.board_defaults. The other variant is rc.board_variant_analog.
+#------------------------------------------------------------------------------
+
+# Read by rc.board_sensors, which starts the INA228 driver.
+set BOARD_BATTERY digital
+
+# Battery 1 is measured by the INA228; disable analog voltage monitoring
+# explicitly (-2). Only the default changes: a value already saved to the
+# params file still takes precedence.
+param set-default BAT1_V_CHANNEL -2

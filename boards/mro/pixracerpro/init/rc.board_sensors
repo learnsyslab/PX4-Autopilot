@@ -23,6 +23,12 @@ icm20948 -s -b 1 -R 8 -M start
 # Interal DPS310 (barometer)
 dps310 -s -b 2 start
 
-# External INA228 power monitor (I2C bus 1, addr 0x45) - digital battery
-# voltage/current source for this board (see BOARD_NUMBER_DIGITAL_BRICKS).
-ina228 start -X -b 1 -a 69
+# External INA228 power monitor (I2C bus 1, addr 0x45) - the battery
+# voltage/current source of the digital battery variant. BOARD_BATTERY is set
+# by rc.board_variant_default or rc.board_variant_analog, whichever the build
+# variant selects.
+if [ $BOARD_BATTERY = digital ]
+then
+	ina228 start -X -b 1 -a 69
+fi
+unset BOARD_BATTERY

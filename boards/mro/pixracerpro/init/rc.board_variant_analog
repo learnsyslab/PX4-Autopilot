@@ -1,0 +1,24 @@
+#!/bin/sh
+#
+# Build variant mro_pixracerpro_analog: analog power module, listen-only GNSS
+#
+# Selected by CONFIG_BOARD_ADDITIONAL_INIT and run right after
+# rc.board_defaults. The other variant is rc.board_variant_default.
+#
+# Everything here only changes defaults: values already saved to the params
+# file still take precedence.
+#------------------------------------------------------------------------------
+
+# Read by rc.board_sensors, which then leaves the INA228 driver alone.
+set BOARD_BATTERY analog
+
+# Holybro PM02 V3 (12S) scaling, replacing the mRo power module values set in
+# rc.board_defaults.
+param set-default BAT1_V_DIV 18.182
+param set-default BAT1_A_PER_V 36.364
+
+# The u-blox receiver of this vehicle belongs to the companion computer, which
+# configures it and forwards its UBX stream to the GPS port. PX4 only listens
+# and never transmits to it. The baudrate cannot be detected in this mode: set
+# SER_GPS1_BAUD to the baudrate of the forwarded stream (auto means 115200).
+param set-default GPS_UBX_CFG_MIN 2
