@@ -840,42 +840,59 @@ GPS::run()
 		heading_offset = matrix::wrap_pi(math::radians(heading_offset));
 	}
 
+	// GPS_UBX_CFG_MIN = 2 (listen only): the u-blox receiver is never configured, so the
+	// parameters that only feed its configuration are not looked up at all. A parameter that
+	// is never looked up is not listed by the ground station, and because its saved value is
+	// not read either, it cannot have an effect nobody can see: the defaults below apply.
+	// Only when the protocol is u-blox or auto-detected, which listen-only pins to u-blox.
+	int32_t gps_ubx_cfg_scope = 0;
+	handle = param_find("GPS_UBX_CFG_MIN");
+
+	if (handle != PARAM_INVALID) {
+		param_get(handle, &gps_ubx_cfg_scope);
+	}
+
+	const bool hide_cfg_params = (gps_ubx_cfg_scope == 2) && (_mode_auto || _mode == gps_driver_mode_t::UBX);
+	auto find_cfg_param = [hide_cfg_params](const char *name) {
+		return hide_cfg_params ? PARAM_INVALID : param_find(name);
+	};
+
 	int32_t gps_ubx_dynmodel = 7; // default to 7: airborne with <2g acceleration
-	handle = param_find("GPS_UBX_DYNMODEL");
+	handle = find_cfg_param("GPS_UBX_DYNMODEL");
 
 	if (handle != PARAM_INVALID) {
 		param_get(handle, &gps_ubx_dynmodel);
 	}
 
 	int32_t gps_ubx_dgnss_to = 0;
-	handle = param_find("GPS_UBX_DGNSS_TO");
+	handle = find_cfg_param("GPS_UBX_DGNSS_TO");
 
 	if (handle != PARAM_INVALID) {
 		param_get(handle, &gps_ubx_dgnss_to);
 	}
 
 	int32_t gps_ubx_min_cno = 0;
-	handle = param_find("GPS_UBX_MIN_CNO");
+	handle = find_cfg_param("GPS_UBX_MIN_CNO");
 
 	if (handle != PARAM_INVALID) {
 		param_get(handle, &gps_ubx_min_cno);
 	}
 
 	int32_t gps_ubx_min_elev = 0;
-	handle = param_find("GPS_UBX_MIN_ELEV");
+	handle = find_cfg_param("GPS_UBX_MIN_ELEV");
 
 	if (handle != PARAM_INVALID) {
 		param_get(handle, &gps_ubx_min_elev);
 	}
 
 	int32_t gps_ubx_rate = 0;
-	handle = param_find("GPS_UBX_RATE");
+	handle = find_cfg_param("GPS_UBX_RATE");
 
 	if (handle != PARAM_INVALID) {
 		param_get(handle, &gps_ubx_rate);
 	}
 
-	handle = param_find("GPS_UBX_MODE");
+	handle = find_cfg_param("GPS_UBX_MODE");
 
 	GPSDriverUBX::UBXMode ubx_mode{GPSDriverUBX::UBXMode::Normal};
 
@@ -926,21 +943,21 @@ GPS::run()
 		}
 	}
 
-	handle = param_find("GPS_UBX_BAUD2");
+	handle = find_cfg_param("GPS_UBX_BAUD2");
 	int32_t f9p_uart2_baudrate = 57600;
 
 	if (handle != PARAM_INVALID) {
 		param_get(handle, &f9p_uart2_baudrate);
 	}
 
-	handle = param_find("GPS_UBX_PPK");
+	handle = find_cfg_param("GPS_UBX_PPK");
 	int32_t ppk_output = 0;
 
 	if (handle != PARAM_INVALID) {
 		param_get(handle, &ppk_output);
 	}
 
-	handle = param_find("GPS_UBX_JAM_DET");
+	handle = find_cfg_param("GPS_UBX_JAM_DET");
 	int32_t jam_det_sensitivity_hi = 1;
 
 	if (handle != PARAM_INVALID) {
@@ -950,11 +967,16 @@ GPS::run()
 	int32_t gnssSystemsParam = static_cast<int32_t>(GPSHelper::GNSSSystemsMask::RECEIVER_DEFAULTS);
 
 	if (_instance == Instance::Main) {
-		handle = param_find("GPS_1_GNSS");
-		param_get(handle, &gnssSystemsParam);
+		handle = find_cfg_param("GPS_1_GNSS");
 
 	} else if (_instance == Instance::Secondary) {
-		handle = param_find("GPS_2_GNSS");
+		handle = find_cfg_param("GPS_2_GNSS");
+
+	} else {
+		handle = PARAM_INVALID;
+	}
+
+	if (handle != PARAM_INVALID) {
 		param_get(handle, &gnssSystemsParam);
 	}
 
@@ -1092,7 +1114,7 @@ GPS::run()
 		}
 
 		int32_t gps_ubx_cfg_intf = static_cast<int32_t>(GPSHelper::InterfaceProtocolsMask::ALL_DISABLED);
-		handle = param_find("GPS_UBX_CFG_INTF");
+		handle = find_cfg_param("GPS_UBX_CFG_INTF");
 
 		if (handle != PARAM_INVALID) {
 			param_get(handle, &gps_ubx_cfg_intf);
@@ -1101,7 +1123,7 @@ GPS::run()
 		gpsConfig.interface_protocols = static_cast<GPSHelper::InterfaceProtocolsMask>(gps_ubx_cfg_intf);
 
 		int32_t gps_cfg_wipe = 0;
-		handle = param_find("GPS_CFG_WIPE");
+		handle = find_cfg_param("GPS_CFG_WIPE");
 
 		if (handle != PARAM_INVALID) {
 			param_get(handle, &gps_cfg_wipe);

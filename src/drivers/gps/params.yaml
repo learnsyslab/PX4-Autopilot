@@ -181,7 +181,12 @@ parameters:
           stream of a receiver it owns. The receiver must output UBX-NAV-PVT on that link
           by itself (plus NAV-DOP, NAV-STATUS, MON-RF and NAV-SAT as wanted). The
           baudrate cannot be detected: set SER_GPS1_BAUD / SER_GPS2_BAUD, otherwise
-          115200 is used. The GPS protocol auto-detection stays on u-blox.
+          115200 is used. The GPS protocol auto-detection stays on u-blox. After the next
+          reboot the parameters that only configure the receiver are neither read nor
+          listed any more: GPS_UBX_RATE, GPS_UBX_DYNMODEL, GPS_UBX_MIN_CNO,
+          GPS_UBX_MIN_ELEV, GPS_UBX_DGNSS_TO, GPS_UBX_JAM_DET, GPS_UBX_MODE, GPS_UBX_BAUD2,
+          GPS_UBX_PPK, GPS_UBX_CFG_INTF, GPS_1_GNSS, GPS_2_GNSS and GPS_CFG_WIPE. Their
+          saved values are kept and come back with 0 or 1.
 
           Note: with 1 and 2 the receiver must already be configured to produce a usable
           navigation solution, because PX4 no longer configures one. GPS_UBX_RATE,
